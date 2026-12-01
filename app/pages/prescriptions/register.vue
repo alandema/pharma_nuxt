@@ -229,6 +229,16 @@ const addFormula = () => {
   formulasInput.value.push({ formula_id: "", description: "" });
 };
 
+const resetPrescriptionForm = () => {
+  patient_id.value = "";
+  date_prescribed.value = getTodayInputDate();
+  cid_id.value = "";
+  manual_cid.value = "";
+  formulasInput.value = [];
+  selectedPatientFallback.value = null;
+  addFormula();
+};
+
 const removeFormula = (index: number) => {
   formulasInput.value.splice(index, 1);
 };
@@ -611,7 +621,9 @@ const save = async () => {
     },
   });
   clearPreview();
-  await navigateTo("/prescriptions/register");
+  toast.add("Prescrição registrada com sucesso!", "success");
+  resetPrescriptionForm();
+  await navigateTo("/prescriptions/register", { replace: true });
 };
 
 const submit = async () => {
