@@ -34,6 +34,6 @@
   },
   "devDependencies": {
     "@types/jsonwebtoken": "latest",
-    "prisma": "latest"
+    "prisma": "<8.0.0"
   }
 }
