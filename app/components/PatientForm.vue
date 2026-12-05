@@ -262,18 +262,26 @@ const submitForm = () => {
           placeholder="paciente@email.com"
           autocomplete="email"
         />
+        <div class="email-notifications">
+          <input type="checkbox" id="pe" v-model="f.send_email" checked="false" />
+          <label for="pe">Receber e-mails</label>
+        </div>
       </div>
-      <div
-        class="form-group"
-        style="
-          display: flex;
-          align-items: center;
-          gap: 0.5rem;
-          margin-top: 1.5rem;
-        "
-      >
-        <input type="checkbox" id="pe" v-model="f.send_email" checked="false" />
-        <label for="pe" style="margin: 0">Receber e-mails</label>
+      <div class="form-group">
+        <label for="phone">Telefone{{ isInternationalPatient ? "" : " *" }}</label>
+        <input
+          id="phone"
+          v-model="f.phone"
+          :required="!isInternationalPatient"
+          type="tel"
+          inputmode="tel"
+          :placeholder="
+            isInternationalPatient
+              ? 'Telefone local ou internacional'
+              : 'Ex: +55 11 91234-5678'
+          "
+          autocomplete="tel"
+        />
       </div>
     </div>
     <div class="form-row">
@@ -314,23 +322,19 @@ const submitForm = () => {
         <input id="birth_date" v-model="f.birth_date" type="date" autocomplete="bday" />
       </div>
     </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label for="phone">Telefone{{ isInternationalPatient ? "" : " *" }}</label>
-        <input
-          id="phone"
-          v-model="f.phone"
-          :required="!isInternationalPatient"
-          type="tel"
-          inputmode="tel"
-          :placeholder="
-            isInternationalPatient
-              ? 'Telefone local ou internacional'
-              : 'Ex: +55 11 91234-5678'
-          "
-          autocomplete="tel"
-        />
+    <h2 class="patient-address-subtitle">Endereço do paciente</h2>
+    <div class="form-row patient-country-row">
+      <div class="form-group patient-country-field">
+        <label for="country">País</label>
+        <select id="country" v-model="f.country" autocomplete="country">
+          <option value="">Selecione</option>
+          <option v-for="c in countries" :key="c.id['M49']" :value="c.nome">
+            {{ c.nome }}
+          </option>
+        </select>
       </div>
+    </div>
+    <div class="form-row patient-zipcode-row">
       <div class="form-group">
         <label for="zipcode">{{ isInternationalPatient ? "Código Postal" : isBrazilPatient ? "CEP *" : "CEP" }}</label>
         <input
@@ -367,15 +371,6 @@ const submitForm = () => {
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label for="country">País</label>
-        <select id="country" v-model="f.country" autocomplete="country">
-          <option value="">Selecione</option>
-          <option v-for="c in countries" :key="c.id['M49']" :value="c.nome">
-            {{ c.nome }}
-          </option>
-        </select>
-      </div>
-      <div class="form-group">
         <label for="state">Estado</label>
         <select
           v-if="isBrazilPatient"
@@ -397,22 +392,22 @@ const submitForm = () => {
           autocomplete="address-level1"
         />
       </div>
-    </div>
-    <div class="form-group">
-      <label for="city">Cidade</label>
-      <select
-        v-if="isBrazilPatient"
-        id="city"
-        v-model="f.city"
-        :disabled="!cities.length"
-        autocomplete="address-level2"
-      >
-        <option value="">Selecione</option>
-        <option v-for="c in cities" :key="c.id" :value="c.nome">
-          {{ c.nome }}
-        </option>
-      </select>
-      <input v-else id="city" v-model="f.city" placeholder="Cidade" autocomplete="address-level2" />
+      <div class="form-group">
+        <label for="city">Cidade</label>
+        <select
+          v-if="isBrazilPatient"
+          id="city"
+          v-model="f.city"
+          :disabled="!cities.length"
+          autocomplete="address-level2"
+        >
+          <option value="">Selecione</option>
+          <option v-for="c in cities" :key="c.id" :value="c.nome">
+            {{ c.nome }}
+          </option>
+        </select>
+        <input v-else id="city" v-model="f.city" placeholder="Cidade" autocomplete="address-level2" />
+      </div>
     </div>
     <div class="form-group">
       <label for="medical_history">Histórico Médico</label>
@@ -427,3 +422,42 @@ const submitForm = () => {
     <button type="submit">{{ submitLabel ?? "Salvar" }}</button>
   </form>
 </template>
+
+<style scoped>
+.email-notifications {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.email-notifications input {
+  width: auto;
+  margin: 0;
+}
+
+.email-notifications label {
+  margin: 0;
+}
+
+.patient-country-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.patient-zipcode-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.patient-country-field {
+  width: min(100%, 28rem);
+  justify-self: center;
+}
+
+.patient-address-subtitle {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+}
+</style>
