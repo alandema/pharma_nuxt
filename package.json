@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "engines": {
-    "node": "^24.15.0"
+    "node": "26.x"
   },
   "scripts": {
     "build": "nuxt build",
@@ -16,12 +16,12 @@
   "dependencies": {
     "@nuxt/content": "latest",
     "@prisma/adapter-neon": "latest",
-    "@prisma/client": "latest",
+    "@prisma/client": "<8.0.0",
     "@sendgrid/mail": "latest",
     "@types/pdfkit": "latest",
     "@vercel/blob": "latest",
     "bcryptjs": "latest",
-    "better-sqlite3": "latest",
+    "better-sqlite3": "13.2.0",
     "dotenv": "latest",
     "jsonwebtoken": "latest",
     "libphonenumber-js": "latest",
@@ -34,6 +34,22 @@
   },
   "devDependencies": {
     "@types/jsonwebtoken": "latest",
-    "prisma": "latest"
-  }
+    "prisma": "<8.0.0"
+  },
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alandema/pharma_next.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/alandema/pharma_next/issues"
+  },
+  "homepage": "https://github.com/alandema/pharma_next#readme"
 }

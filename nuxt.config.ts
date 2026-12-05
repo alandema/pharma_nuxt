@@ -11,6 +11,8 @@ const requireEnv = (name: string): string => {
 export default defineNuxtConfig({
   modules: ['@nuxt/content'],
 
+  compatibilityDate: '2026-12-05',
+
   runtimeConfig: {
     databaseUrl: requireEnv('DATABASE_URL'),
     jwtSecret: requireEnv('JWT_SECRET'),
