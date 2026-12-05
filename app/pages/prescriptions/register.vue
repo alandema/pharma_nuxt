@@ -621,7 +621,7 @@ const save = async () => {
     },
   });
   clearPreview();
-  toast.add("Prescrição registrada com sucesso!", "success");
+  toast.add("Prescrição registrada com sucesso!", "success", 6000);
   resetPrescriptionForm();
   await navigateTo("/prescriptions/register", { replace: true });
 };
