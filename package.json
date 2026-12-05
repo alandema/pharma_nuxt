@@ -21,7 +21,7 @@
     "@types/pdfkit": "latest",
     "@vercel/blob": "latest",
     "bcryptjs": "latest",
-    "better-sqlite3": "latest",
+    "better-sqlite3": "13.2.0",
     "dotenv": "latest",
     "jsonwebtoken": "latest",
     "libphonenumber-js": "latest",
@@ -35,5 +35,21 @@
   "devDependencies": {
     "@types/jsonwebtoken": "latest",
     "prisma": "<8.0.0"
-  }
+  },
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alandema/pharma_next.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/alandema/pharma_next/issues"
+  },
+  "homepage": "https://github.com/alandema/pharma_next#readme"
 }
