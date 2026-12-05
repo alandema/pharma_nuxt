@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "engines": {
-    "node": "^24.15.0"
+    "node": "latest"
   },
   "scripts": {
     "build": "nuxt build",
@@ -21,7 +21,7 @@
     "@types/pdfkit": "latest",
     "@vercel/blob": "latest",
     "bcryptjs": "latest",
-    "better-sqlite3": "latest",
+    "better-sqlite3": "^13.2.0",
     "dotenv": "latest",
     "jsonwebtoken": "latest",
     "libphonenumber-js": "latest",

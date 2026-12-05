@@ -20,6 +20,7 @@ const {
   isValidBrazilCep,
   isValidBrazilPhone,
   isValidEmail,
+  onlyDigits,
 } = useInputFormatting();
 
 const f = reactive({
@@ -48,6 +49,12 @@ const { data: countries } = await useFetch<any[]>(
 );
 const states = ref<any[]>([]);
 const cities = ref<any[]>([]);
+const cepLookupStatus = ref<"idle" | "loading" | "found" | "not-found" | "error">("idle");
+const cepStateBeingApplied = ref<string | null>(null);
+let cepLookupRequestId = 0;
+let cityLoadRequestId = 0;
+let countryLoadRequestId = 0;
+let lastRequestedCep = "";
 const sortByName = <T extends { nome: string }>(items: T[]) =>
   [...items].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 const isBrazilPatient = computed(() => isBrazilCountry(f.country));
@@ -56,27 +63,104 @@ const isInternationalPatient = computed(() => {
   return Boolean(country) && !isBrazilCountry(country);
 });
 
+const loadCitiesForState = async (uf: string) => {
+  const requestId = ++cityLoadRequestId;
+  const result = await $fetch<any[]>(
+    `https://servicodados.ibge.gov.br/api/v1/localidades/estados/${encodeURIComponent(uf)}/municipios`,
+  );
+
+  if (
+    requestId !== cityLoadRequestId ||
+    !isBrazilPatient.value ||
+    f.state !== uf
+  ) {
+    return;
+  }
+
+  cities.value = sortByName(result);
+};
+
+const lookupBrazilCep = async (value: unknown, force = false) => {
+  const digits = onlyDigits(value);
+  if (!isBrazilPatient.value || digits.length !== 8) return;
+  if (!force && lastRequestedCep === digits) return;
+
+  lastRequestedCep = digits;
+  const requestId = ++cepLookupRequestId;
+  cepLookupStatus.value = "loading";
+
+  try {
+    const address = await $fetch<{
+      cep?: string;
+      logradouro?: string;
+      bairro?: string;
+      localidade?: string;
+      uf?: string;
+      erro?: boolean;
+    }>(`https://viacep.com.br/ws/${digits}/json/`);
+
+    if (
+      requestId !== cepLookupRequestId ||
+      !isBrazilPatient.value ||
+      onlyDigits(f.zipcode) !== digits
+    ) {
+      return;
+    }
+
+    if (address.erro || !address.uf || !address.localidade) {
+      cepLookupStatus.value = "not-found";
+      return;
+    }
+
+    const uf = address.uf.toUpperCase();
+    const cityList = await $fetch<any[]>(
+      `https://servicodados.ibge.gov.br/api/v1/localidades/estados/${encodeURIComponent(uf)}/municipios`,
+    );
+
+    if (
+      requestId !== cepLookupRequestId ||
+      !isBrazilPatient.value ||
+      onlyDigits(f.zipcode) !== digits
+    ) {
+      return;
+    }
+
+    cityLoadRequestId++;
+    cities.value = sortByName(cityList);
+    cepStateBeingApplied.value = uf;
+    f.street = address.logradouro ?? "";
+    f.district = address.bairro ?? "";
+    f.state = uf;
+    f.city = address.localidade;
+    if (address.cep) f.zipcode = formatCepInput(address.cep);
+
+    await nextTick();
+    if (cepStateBeingApplied.value === uf) cepStateBeingApplied.value = null;
+    cepLookupStatus.value = "found";
+  } catch {
+    if (requestId === cepLookupRequestId) cepLookupStatus.value = "error";
+  }
+};
+
 watch(
   () => f.country,
   async (name) => {
+    const requestId = ++countryLoadRequestId;
     const country = normalizeText(name, { titleCase: true });
     const brazilCountry = isBrazilCountry(name);
     const internationalCountry = Boolean(country) && !brazilCountry;
 
     if (brazilCountry) {
-      states.value = sortByName(
-        await $fetch<any[]>(
-          "https://servicodados.ibge.gov.br/api/v1/localidades/estados",
-        ),
+      const stateList = await $fetch<any[]>(
+        "https://servicodados.ibge.gov.br/api/v1/localidades/estados",
       );
+      if (requestId !== countryLoadRequestId || !isBrazilPatient.value) return;
+      states.value = sortByName(stateList);
       if (f.state) {
-        cities.value = sortByName(
-          await $fetch<any[]>(
-            `https://servicodados.ibge.gov.br/api/v1/localidades/estados/${f.state}/municipios`,
-          ),
-        );
+        await loadCitiesForState(f.state);
       } else {
         f.city = "";
+        cityLoadRequestId++;
         cities.value = [];
       }
 
@@ -91,6 +175,7 @@ watch(
       return;
     }
 
+    cityLoadRequestId++;
     states.value = [];
     cities.value = [];
 
@@ -112,14 +197,14 @@ watch(
   () => f.state,
   async (uf) => {
     if (!isBrazilPatient.value) return;
+    if (cepStateBeingApplied.value === uf) return;
     f.city = "";
-    cities.value = uf
-      ? sortByName(
-          await $fetch<any[]>(
-            `https://servicodados.ibge.gov.br/api/v1/localidades/estados/${uf}/municipios`,
-          ),
-        )
-      : [];
+    if (!uf) {
+      cityLoadRequestId++;
+      cities.value = [];
+      return;
+    }
+    await loadCitiesForState(uf);
   },
 );
 
@@ -142,6 +227,36 @@ watch(
   },
   { immediate: true },
 );
+
+watch(
+  [() => f.zipcode, isBrazilPatient],
+  ([zipcode, isBrazil]) => {
+    if (!isBrazil) {
+      cepLookupRequestId++;
+      lastRequestedCep = "";
+      cepLookupStatus.value = "idle";
+      return;
+    }
+
+    const digits = onlyDigits(zipcode);
+    if (digits.length !== 8) {
+      cepLookupRequestId++;
+      lastRequestedCep = "";
+      cepLookupStatus.value = "idle";
+      return;
+    }
+
+    void lookupBrazilCep(zipcode);
+  },
+);
+
+const cepLookupMessage = computed(() => {
+  if (cepLookupStatus.value === "loading") return "Consultando CEP...";
+  if (cepLookupStatus.value === "found") return "Endereço preenchido pelo CEP.";
+  if (cepLookupStatus.value === "not-found") return "CEP não encontrado.";
+  if (cepLookupStatus.value === "error") return "Não foi possível consultar o CEP.";
+  return "";
+});
 
 watch(
   () => f.cpf,
@@ -340,6 +455,7 @@ const submitForm = () => {
         <input
           id="zipcode"
           v-model="f.zipcode"
+          :disabled="!f.country"
           :required="isBrazilPatient"
           :inputmode="isInternationalPatient ? 'text' : 'numeric'"
           :placeholder="
@@ -347,6 +463,21 @@ const submitForm = () => {
           "
           autocomplete="postal-code"
         />
+        <p
+          v-if="isBrazilPatient && cepLookupMessage"
+          class="cep-lookup-status"
+          role="status"
+        >
+          {{ cepLookupMessage }}
+          <button
+            v-if="cepLookupStatus === 'error'"
+            type="button"
+            class="cep-retry-button"
+            @click="lookupBrazilCep(f.zipcode, true)"
+          >
+            Tentar novamente
+          </button>
+        </p>
       </div>
     </div>
     <div class="form-row">
@@ -459,5 +590,15 @@ const submitForm = () => {
   font-size: 1rem;
   font-weight: 600;
   text-align: center;
+}
+
+.cep-lookup-status {
+  margin: 0.35rem 0 0;
+  color: var(--c-muted);
+  font-size: 0.875rem;
+}
+
+.cep-retry-button {
+  margin-left: 0.5rem;
 }
 </style>
